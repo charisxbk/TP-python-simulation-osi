@@ -1,0 +1,305 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[provide=*,french]{babel}
+\usepackage{geometry}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{hyperref}
+
+\geometry{margin=2.5cm}
+\setlength{\emergencystretch}{3em}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue
+}
+
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\arabic{subsection}}
+
+\begin{document}
+
+\pagenumbering{gobble}
+\begin{titlepage}
+    \centering
+    {\Large PROGRAMMATION POUR LA CYBERSÉCURITÉ\par}
+    \vspace{0.5cm}
+    {\large L3 SCIENCES INFORMATIQUE\par}
+    \vspace{2cm}
+    {\Huge \textbf{Simulation du modèle OSI en Python}\par}
+    \vspace{1cm}
+    {\Large Rapport de projet\par}
+    \vfill
+
+    \begin{flushleft}
+        \textbf{Fichier principal :} \texttt{main.py}\\
+        \textbf{Langage :} Python\\
+        \textbf{Interface :} Tkinter\\
+        \textbf{Dépôt GitHub :} \url{https://github.com/charisxbk/TP-python-simulation-osi}\\
+        \textbf{Participants :} à compléter
+    \end{flushleft}
+
+    \vfill
+    {\large \today\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+\section{Introduction}
+
+Dans le cadre du module de Programmation pour la cybersécurité, ce projet consiste à concevoir un programme Python capable de simuler le fonctionnement des sept couches du modèle OSI. L'objectif principal est de représenter de manière visuelle le transit d'un message depuis un émetteur vers un récepteur, en montrant les transformations appliquées au message pendant l'encapsulation puis pendant la décapsulation.
+
+Le programme réalise une simulation graphique dans laquelle l'utilisateur saisit un message, lance la transmission, puis observe l'évolution du contenu couche par couche. L'interface affiche l'état de chaque couche, le paquet courant, sa conversion en bits au niveau physique, ainsi qu'un journal textuel retraçant les différentes étapes.
+
+Ce travail présente un double intérêt. D'une part, il permet de mieux comprendre le rôle pédagogique du modèle OSI. D'autre part, il montre comment traduire un concept réseau en une application Python interactive, lisible et exploitable dans un contexte d'apprentissage de l'informatique et de la cybersécurité.
+
+\section{Rappel théorique du modèle OSI}
+
+Le modèle OSI, pour \textit{Open Systems Interconnection}, est un modèle de référence en sept couches qui décrit la communication réseau entre deux systèmes. Chaque couche a une responsabilité précise. Lors de l'envoi, les données descendent de la couche 7 vers la couche 1. Lors de la réception, elles remontent de la couche 1 vers la couche 7.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}m{1.2cm}|>{\centering\arraybackslash}m{2.6cm}|X|X|}
+\hline
+\textbf{Couche} & \textbf{Nom} & \textbf{Rôle théorique} & \textbf{Ce qui se passe dans la simulation} \\
+\hline
+7 & Application & Interface entre l'utilisateur et le réseau & Le message saisi par l'utilisateur est pris en charge et un marqueur \texttt{HTTP} est ajouté \\
+\hline
+6 & Présentation & Formatage, encodage et chiffrement & Un marqueur \texttt{TLS} est ajouté pour symboliser la présentation et la sécurisation \\
+\hline
+5 & Session & Ouverture et maintien de la session & Un identifiant \texttt{SID=01} est ajouté \\
+\hline
+4 & Transport & Segmentation, ports et fiabilité & Un marqueur \texttt{TCP} est ajouté \\
+\hline
+3 & Réseau & Adressage logique et routage & Un marqueur \texttt{IP} est ajouté \\
+\hline
+2 & Liaison & Adressage local et encapsulation en trame & Un marqueur \texttt{ETH} est ajouté \\
+\hline
+1 & Physique & Transmission binaire sur le support & Le message encapsulé est transformé en suite de bits \\
+\hline
+\end{tabularx}
+\end{center}
+
+Dans la simulation, les protocoles utilisés ne sont pas implémentés dans toute leur complexité réelle. Ils sont représentés de façon simplifiée par des en-têtes textuels. Ce choix permet de visualiser clairement la logique d'encapsulation sans alourdir inutilement le programme.
+
+\section{Méthodologie adoptée}
+
+La méthodologie adoptée repose sur une approche progressive, pédagogique et visuelle.
+
+Le programme a d'abord été pensé autour des objectifs suivants :
+
+\begin{enumerate}
+    \item représenter clairement les sept couches du modèle OSI ;
+    \item montrer l'encapsulation lors de l'envoi ;
+    \item montrer la décapsulation lors de la réception ;
+    \item visualiser l'évolution du message à chaque étape ;
+    \item proposer une interface simple à utiliser, même pour un utilisateur débutant.
+\end{enumerate}
+
+L'application a été développée en Python avec la bibliothèque Tkinter, qui permet de réaliser une interface graphique sans dépendance externe. Le projet repose sur plusieurs composants :
+
+\begin{itemize}
+    \item des cartes graphiques pour chaque couche OSI ;
+    \item un canal central qui symbolise la transmission du paquet ;
+    \item une zone d'information pour afficher le paquet courant, le flux binaire et l'état global ;
+    \item un journal de simulation qui explique chaque transformation.
+\end{itemize}
+
+La chronologie de la simulation est gérée avec la méthode \texttt{after()} de Tkinter. Cette méthode permet de programmer des actions dans le temps sans bloquer la fenêtre. Grâce à cela, l'utilisateur voit les couches s'activer successivement au lieu d'obtenir un résultat instantané.
+
+\section{Présentation du code}
+
+Le code source du projet est contenu dans le fichier \texttt{main.py}. Son organisation est volontairement simple afin de rester accessible à un niveau intermédiaire en Python.
+
+\subsection{Structure générale du programme}
+
+Le programme contient principalement trois classes :
+
+\begin{itemize}
+    \item \texttt{OSILayerCard} : représente une couche OSI sous forme de carte graphique ;
+    \item \texttt{TransmissionCanvas} : représente le canal de transmission entre l'émetteur et le récepteur ;
+    \item \texttt{OSISimulator} : coordonne l'ensemble de l'application, l'interface et la logique de simulation.
+\end{itemize}
+
+Une classe supplémentaire, \texttt{ScrollablePanel}, a été ajoutée pour permettre d'afficher toutes les couches, même sur un écran plus petit.
+
+\subsection{Fonctionnement de l'encapsulation}
+
+Quand l'utilisateur saisit un message et clique sur le bouton de lancement, la méthode \texttt{run\_simulation()} est appelée. Le message descend alors les couches de 7 à 1.
+
+À chaque passage :
+
+\begin{itemize}
+    \item un en-tête symbolique est ajouté ;
+    \item l'affichage de la couche correspondante est mis à jour ;
+    \item le journal enregistre la transformation ;
+    \item le paquet courant est affiché dans la zone de résumé.
+\end{itemize}
+
+Exemple avec le message :
+
+\begin{center}
+\texttt{Bonjour, ceci est un message HTTP.}
+\end{center}
+
+Évolution pendant l'envoi :
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}m{2.5cm}|X|}
+\hline
+\textbf{Étape} & \textbf{Résultat} \\
+\hline
+Message initial & \texttt{Bonjour, ceci est un message HTTP.} \\
+\hline
+Couche 7 & \texttt{[HTTP] Bonjour, ceci est un message HTTP.} \\
+\hline
+Couche 6 & \texttt{[TLS] [HTTP] Bonjour, ceci est un message HTTP.} \\
+\hline
+Couche 5 & \texttt{[SID=01] [TLS] [HTTP] Bonjour, ceci est un message HTTP.} \\
+\hline
+Couche 4 & \texttt{[TCP] [SID=01] [TLS] [HTTP] Bonjour, ceci est un message HTTP.} \\
+\hline
+Couche 3 & \texttt{[IP] [TCP] [SID=01] [TLS] [HTTP] Bonjour, ceci est un message HTTP.} \\
+\hline
+Couche 2 & \texttt{[ETH] [IP] [TCP] [SID=01] [TLS] [HTTP] Bonjour, ceci est un message HTTP.} \\
+\hline
+Couche 1 & Conversion du paquet en bits \\
+\hline
+\end{tabularx}
+\end{center}
+
+\subsection{Fonctionnement de la décapsulation}
+
+Une fois le message transformé en flux binaire, la simulation passe au récepteur. Celui-ci effectue l'opération inverse :
+
+\begin{itemize}
+    \item lecture des bits à la couche 1 ;
+    \item suppression des en-têtes de la couche 2 à la couche 7 ;
+    \item restitution du message final à l'application.
+\end{itemize}
+
+Évolution pendant la réception :
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}m{2.5cm}|X|}
+\hline
+\textbf{Étape} & \textbf{Résultat} \\
+\hline
+Réception L1 & flux binaire reçu \\
+\hline
+Couche 2 & \texttt{[IP] [TCP] [SID=01] [TLS] [HTTP] Bonjour, ceci est un message HTTP.} \\
+\hline
+Couche 3 & \texttt{[TCP] [SID=01] [TLS] [HTTP] Bonjour, ceci est un message HTTP.} \\
+\hline
+Couche 4 & \texttt{[SID=01] [TLS] [HTTP] Bonjour, ceci est un message HTTP.} \\
+\hline
+Couche 5 & \texttt{[TLS] [HTTP] Bonjour, ceci est un message HTTP.} \\
+\hline
+Couche 6 & \texttt{[HTTP] Bonjour, ceci est un message HTTP.} \\
+\hline
+Couche 7 & \texttt{Bonjour, ceci est un message HTTP.} \\
+\hline
+\end{tabularx}
+\end{center}
+
+\subsection{Publication sur GitHub}
+
+Le sujet impose de déposer le code source sur GitHub. Cette exigence a été prise en compte à travers le dépôt suivant :
+
+\begin{center}
+\url{https://github.com/charisxbk/TP-python-simulation-osi}
+\end{center}
+
+Le dépôt contient les éléments essentiels du projet, notamment :
+
+\begin{itemize}
+    \item le fichier \texttt{main.py} ;
+    \item le fichier \texttt{rapport.tex} ;
+    \item le fichier \texttt{rapport.pdf} ;
+    \item un fichier \texttt{README.md} expliquant le projet et son exécution.
+\end{itemize}
+
+La gestion de version avec Git permet de suivre l'évolution du travail, de sauvegarder les modifications importantes et de partager le projet en ligne. Dans ce projet, Git et GitHub ont été utilisés pour :
+
+\begin{itemize}
+    \item conserver une copie distante du projet ;
+    \item versionner le code source et le rapport ;
+    \item faciliter la récupération du projet sur une autre machine ;
+    \item centraliser les fichiers utiles à la remise.
+\end{itemize}
+
+Les principales commandes Git associées à cette publication sont les suivantes :
+
+\begin{itemize}
+    \item \texttt{git init}
+    \item \texttt{git add main.py rapport.tex rapport.pdf .gitignore README.md}
+    \item \texttt{git commit -m "Ajout du projet de simulation OSI"}
+    \item \texttt{git remote add origin <url-du-depot>}
+    \item \texttt{git push -u origin main}
+    \item \texttt{git clone <url-du-depot>}
+\end{itemize}
+
+Cette partie Git est importante dans le projet, car elle montre non seulement la réalisation technique, mais aussi une bonne pratique de travail en informatique : documenter, versionner et publier proprement son application.
+
+\section{Analyse et interprétation}
+
+L'analyse de la simulation montre que le modèle OSI repose sur un principe d'empilement de responsabilités. Chaque couche ne remplace pas la précédente : elle ajoute une information utile à la transmission. Cela est clairement visible lors de l'encapsulation, où le message initial devient progressivement un paquet plus riche en métadonnées.
+
+Le projet permet aussi de comprendre que les transformations subies par le message ne concernent pas uniquement son contenu visible. En pratique :
+
+\begin{itemize}
+    \item la couche Application porte le message utile ;
+    \item les couches intermédiaires ajoutent des informations de gestion, de transport et d'adressage ;
+    \item la couche Physique change la représentation du message en signal binaire.
+\end{itemize}
+
+Le phénomène inverse se produit à la réception. Les couches retirent successivement ce qui leur appartient jusqu'à retrouver la donnée de départ. Cette approche illustre très bien l'idée fondamentale de la communication réseau : chaque couche fournit un service à la couche supérieure.
+
+Du point de vue pédagogique, cette simulation présente plusieurs avantages :
+
+\begin{itemize}
+    \item elle rend concret un modèle souvent perçu comme abstrait ;
+    \item elle montre visuellement la succession des étapes ;
+    \item elle associe chaque couche à une action observable ;
+    \item elle facilite la mémorisation du rôle de chaque niveau.
+\end{itemize}
+
+Il faut toutefois noter que la simulation reste volontairement simplifiée. Dans un réseau réel, les en-têtes contiennent de nombreux champs supplémentaires et les protocoles suivent des règles précises. Ici, le but n'est pas de reproduire exactement un trafic réseau réel, mais d'expliquer clairement le mécanisme général.
+
+\section{Conclusion}
+
+Ce projet a permis de développer une application Python simulant les sept couches du modèle OSI de manière graphique, intuitive et pédagogique. Le programme montre l'encapsulation des données à l'émission, leur conversion en bits au niveau physique, puis leur décapsulation à la réception.
+
+L'objectif principal a été atteint, car l'utilisateur peut suivre l'évolution du message à chaque couche, comprendre le rôle de chaque niveau et observer concrètement les transformations subies par les données. Le choix d'une interface graphique Tkinter renforce l'intérêt du projet en rendant la démonstration plus vivante qu'une simple sortie console.
+
+En perspective, le programme pourrait être enrichi par :
+
+\begin{itemize}
+    \item l'ajout de vraies adresses IP et MAC fictives ;
+    \item la gestion de ports source et destination ;
+    \item une segmentation plus réaliste du message ;
+    \item une exportation automatique des traces de simulation ;
+    \item une meilleure personnalisation des scénarios réseau.
+\end{itemize}
+
+Cette réalisation constitue donc une bonne base d'apprentissage à la fois en programmation Python, en modélisation et en réseaux.
+
+\section{Participants}
+
+\begin{itemize}
+    \item Nom Prénom 1 : à compléter
+    \item Nom Prénom 2 : à compléter
+    \item Nom Prénom 3 : à compléter
+\end{itemize}
+
+\vspace{0.5cm}
+\noindent\textbf{Remarque finale :} ce rapport a été rédigé en cohérence avec le fonctionnement actuel du programme \texttt{main.py}. Le lien GitHub et les noms des participants doivent être complétés avant la remise finale.
+
+\end{document}
